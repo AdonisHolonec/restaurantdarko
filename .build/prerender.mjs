@@ -108,10 +108,10 @@ async function main() {
       const heading = root.querySelector("h1");
       const text = (root.innerText || "").trim();
       if (!heading || text.length < 800) throw new Error("Rendered page content is incomplete; refusing to publish.");
-      const styles = Array.from(document.head.querySelectorAll("style"))
+      const headAssets = Array.from(document.head.querySelectorAll('style, link[rel="stylesheet"], link[rel="preconnect"]'))
         .map(node => node.outerHTML)
-        .join("\n");
-      return { html: root.innerHTML, styles, textLength: text.length, heading: heading.textContent.trim() };
+        .join("\\n");
+      return { html: root.innerHTML, headAssets, textLength: text.length, heading: heading.textContent.trim() };
     });
 
     await copySiteToDist();
@@ -124,12 +124,12 @@ async function main() {
     if (start >= 0 && end > start) {
       output = output.slice(0, start) + output.slice(end + endMarker.length);
     }
-    const block = startMarker + "\n<div id=\"seo-prerender\">\n" +
-      snapshot.styles + "\n" + snapshot.html +
-      "\n</div>\n" + endMarker;
+    const block = startMarker + "\\n<div id=\\"seo-prerender\\">\\n" +
+      snapshot.html + "\\n</div>\\n" + endMarker;
     const dcTag = /<x-dc(?:\s[^>]*)?>/i;
     if (!dcTag.test(output)) throw new Error("Could not find the <x-dc> application template in index.html.");
     output = output.replace(dcTag, block + "\n$&");
+    output = output.replace("</head>", "<!-- SEO_PRERENDER_ASSETS_START -->\\n" + snapshot.headAssets + "\\n<!-- SEO_PRERENDER_ASSETS_END -->\\n</head>");
     await fs.writeFile(outputPath, output, "utf8");
     console.log("SEO prerender generated:", {
       heading: snapshot.heading,
