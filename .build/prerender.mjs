@@ -127,7 +127,7 @@ async function main() {
     const block = startMarker + "\n<div id=\"seo-prerender\">\n" +
       snapshot.styles + "\n" + snapshot.html +
       "\n</div>\n" + endMarker;
-    const dcTag = /<x-dc(?:\\s[^>]*)?>/i;
+    const dcTag = /<x-dc(?:\s[^>]*)?>/i;
     if (!dcTag.test(output)) throw new Error("Could not find the <x-dc> application template in index.html.");
     output = output.replace(dcTag, block + "\n$&");
     await fs.writeFile(outputPath, output, "utf8");
