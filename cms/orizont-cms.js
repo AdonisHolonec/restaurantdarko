@@ -34,7 +34,7 @@
   }
 
   var FALLBACK = {
-    program: { zilnic: "08:00 — 00:00", bucatarie: "10:00 — 22:00", descriere: "", telefonOre: "" },
+    program: { zilnic: "Luni–sâmbătă: 08:00–00:00 · Duminică: 09:00–00:00", bucatarie: "10:00 — 22:00", descriere: "Luni–sâmbătă, 08:00–00:00; duminică, 09:00–00:00. Bucătăria gătește între 10:00 și 22:00.", telefonOre: "" },
     contact: { telefon: "0740 306 758", adresa: "Strada Sighișoara 6", oras: "Arad, România", facebook: "" },
     menu: [],
     imagini: {},
@@ -51,6 +51,10 @@
     // galerii[cheie] e lista completă, în ordinea câmpului „ordine”, apoi a adăugării.
     var imagini = {};
     var galerii = {};
+    var cmsZilnic = String(s.programZilnic || "").trim();
+    var cmsDescriere = String(s.programDescriere || "").trim();
+    var cmsProgramIsCurrent = /luni/i.test(cmsZilnic) && /duminic/i.test(cmsZilnic) && /08:00/.test(cmsZilnic) && /09:00/.test(cmsZilnic);
+    var cmsDescriptionIsCurrent = /luni/i.test(cmsDescriere) && /duminic/i.test(cmsDescriere) && /08:00/.test(cmsDescriere) && /09:00/.test(cmsDescriere);
     ((r && r.imagini) || [])
       .filter(function (i) { return i.cheie && i.url; })
       .sort(function (a, b) {
@@ -66,9 +70,9 @@
       });
     return {
       program: {
-        zilnic: s.programZilnic || (base && base.program.zilnic) || FALLBACK.program.zilnic,
+        zilnic: (cmsProgramIsCurrent ? cmsZilnic : null) || (base && base.program.zilnic) || FALLBACK.program.zilnic,
         bucatarie: s.programBucatarie || (base && base.program.bucatarie) || FALLBACK.program.bucatarie,
-        descriere: s.programDescriere || (base && base.program.descriere) || "",
+        descriere: (cmsDescriptionIsCurrent ? cmsDescriere : null) || (base && base.program.descriere) || FALLBACK.program.descriere,
         telefonOre: s.programTelefonOre || (base && base.program.telefonOre) || ""
       },
       contact: {
