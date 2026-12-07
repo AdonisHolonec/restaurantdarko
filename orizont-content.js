@@ -215,9 +215,9 @@
 
   var DEFAULTS = {
     program: {
-      zilnic: "08:00 — 00:00",
+      zilnic: "Luni–sâmbătă: 08:00–00:00 · Duminică: 09:00–00:00",
       bucatarie: "10:00 — 22:00",
-      descriere: "Zilnic, 08:00 — 00:00. Bucătăria gătește între 10:00 și 22:00, inclusiv sâmbăta și duminica.",
+      descriere: "Luni–sâmbătă, 08:00–00:00; duminică, 09:00–00:00. Bucătăria gătește între 10:00 și 22:00.",
       telefonOre: "Zilnic, între 08:00 și 22:00"
     },
     contact: {
