@@ -82,7 +82,7 @@
   }
   window.addEventListener("orizont-content-change", function () {
     cmsReady = true;
-    reveal(false);
+    window.setTimeout(function () { reveal(false); }, 0);
   });
   observer = new MutationObserver(function () { reveal(false); });
   observer.observe(document.documentElement, { childList: true, subtree: true });
