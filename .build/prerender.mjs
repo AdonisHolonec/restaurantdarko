@@ -91,7 +91,32 @@ async function main() {
       const root = document.querySelector("#dc-root");
       return root && root.querySelector("h1") && (root.innerText || "").trim().length > 400;
     });
-    await page.waitForFunction(() => window.ORIZONT && typeof window.ORIZONT.refresh === "function");
+    // The page runtime mounts <helmet> scripts asynchronously. In production builds,
+    // React can render before the CMS adapter's dynamically injected script executes.
+    // Bootstrap the same local scripts explicitly when the adapter is not ready yet.
+    const cmsBridgeReady = await page.evaluate(() =>
+      window.ORIZONT && typeof window.ORIZONT.refresh === "function"
+    );
+    if (!cmsBridgeReady) {
+      const baseContentReady = await page.evaluate(() => Boolean(window.ORIZONT));
+      if (!baseContentReady) {
+        await page.addScriptTag({ url: "http://127.0.0.1:" + PORT + "/orizont-content.js" });
+      }
+      await page.evaluate(() => new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = "/cms/orizont-cms.js";
+        script.setAttribute("data-project-id", "bbf8md42");
+        script.setAttribute("data-dataset", "production");
+        script.onload = resolve;
+        script.onerror = () => reject(new Error("Could not load the local Sanity CMS adapter during prerender."));
+        document.head.appendChild(script);
+      }));
+      console.log("SEO prerender: CMS adapter loaded explicitly.");
+    }
+    await page.waitForFunction(
+      () => window.ORIZONT && typeof window.ORIZONT.refresh === "function",
+      { timeout: 30000 }
+    );
     await page.evaluate(async () => { await window.ORIZONT.refresh(); return true; });
     await page.waitForFunction(() => {
       const root = document.querySelector("#dc-root");
