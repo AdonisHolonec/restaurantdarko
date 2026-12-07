@@ -135,7 +135,7 @@ async function main() {
       heading: snapshot.heading,
       renderedTextCharacters: snapshot.textLength,
       htmlBytes: Buffer.byteLength(snapshot.html),
-      stylesBytes: Buffer.byteLength(snapshot.styles)
+      headAssetsBytes: Buffer.byteLength(snapshot.headAssets)
     });
   } finally {
     if (browser) await browser.close();
