@@ -58,17 +58,16 @@ function startServer() {
 
 async function copySiteToDist() {
   await fs.rm(DIST, { recursive: true, force: true });
-  await fs.cp(ROOT, DIST, {
-    recursive: true,
-    filter(source) {
-      const relative = path.relative(ROOT, source);
-      if (!relative) return true;
-      const first = relative.split(path.sep)[0];
-      if (["node_modules", ".git", ".vercel", "dist", ".build"].includes(first)) return false;
-      if (["package.json", "package-lock.json", "vercel.json"].includes(relative)) return false;
-      return true;
-    }
-  });
+  await fs.mkdir(DIST, { recursive: true });
+  const excluded = new Set(["node_modules", ".git", ".vercel", "dist", ".build", "package.json", "package-lock.json", "vercel.json"]);
+  for (const entry of await fs.readdir(ROOT, { withFileTypes: true })) {
+    if (excluded.has(entry.name)) continue;
+    await fs.cp(
+      path.join(ROOT, entry.name),
+      path.join(DIST, entry.name),
+      { recursive: true, force: true }
+    );
+  }
 }
 
 async function main() {
