@@ -107,8 +107,15 @@ async function main() {
         script.src = "/cms/orizont-cms.js";
         script.setAttribute("data-project-id", "bbf8md42");
         script.setAttribute("data-dataset", "production");
-        script.onload = resolve;
-        script.onerror = () => reject(new Error("Could not load the local Sanity CMS adapter during prerender."));
+        const timeout = window.setTimeout(() => {
+          script.remove();
+          reject(new Error("Timed out loading the local Sanity CMS adapter during prerender."));
+        }, 20000);
+        script.onload = () => { window.clearTimeout(timeout); resolve(true); };
+        script.onerror = () => {
+          window.clearTimeout(timeout);
+          reject(new Error("Could not load the local Sanity CMS adapter during prerender."));
+        };
         document.head.appendChild(script);
       }));
       console.log("SEO prerender: CMS adapter loaded explicitly.");
