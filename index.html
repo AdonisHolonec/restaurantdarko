@@ -60,6 +60,37 @@
 }
 </script>
 <script src="./support.js"></script>
+
+<!-- SEO prerender: keep the generated HTML visible until the live React/CMS page is ready. -->
+<style id="seo-prerender-guard">
+  x-dc { display: none !important; }
+  #seo-prerender ~ #dc-root { visibility: hidden; }
+  body.dc-prerender-ready #dc-root { visibility: visible; }
+</style>
+<script>
+(function () {
+  var cmsReady = false;
+  var observer = null;
+  function reveal(force) {
+    var root = document.getElementById("dc-root");
+    if (!root || !root.querySelector("h1")) return;
+    if (!force && !cmsReady) return;
+    document.body.classList.add("dc-prerender-ready");
+    var fallback = document.getElementById("seo-prerender");
+    if (fallback) fallback.remove();
+    if (observer) observer.disconnect();
+  }
+  window.addEventListener("orizont-content-change", function () {
+    cmsReady = true;
+    reveal(false);
+  });
+  observer = new MutationObserver(function () { reveal(false); });
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener("DOMContentLoaded", function () { reveal(false); });
+  window.setTimeout(function () { reveal(true); }, 12000);
+})();
+</script>
+
 </head>
 <body>
 <x-dc>
