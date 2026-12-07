@@ -94,12 +94,12 @@ async function main() {
       return root && root.querySelector("h1") && (root.innerText || "").trim().length > 400;
     });
     await page.waitForFunction(() => window.ORIZONT && typeof window.ORIZONT.refresh === "function");
-    await page.evaluate(async () => { await window.ORIZONT.refresh(); });
+    await page.evaluate(async () => { await window.ORIZONT.refresh(); return true; });
     await page.waitForFunction(() => {
       const root = document.querySelector("#dc-root");
       return root && root.querySelector("#meniu-complet") && (root.innerText || "").trim().length > 800;
     });
-    await page.evaluate(() => document.fonts && document.fonts.ready);
+    await page.evaluate(() => document.fonts ? document.fonts.ready.then(() => true) : true);
     await new Promise(resolve => setTimeout(resolve, 700));
 
     const snapshot = await page.evaluate(() => {
