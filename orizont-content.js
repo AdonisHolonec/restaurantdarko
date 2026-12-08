@@ -225,18 +225,18 @@
       adresa: "Strada Sighișoara 6",
       oras: "Arad, România",
       facebook: "https://www.facebook.com/RestaurantOrizontArad",
-      email: ""
+      email: "restaurantorizontarad@gmail.com"
     },
     firma: {
-      denumire: "",
-      cui: "",
-      regcom: "",
-      sediu: "",
-      pastrareRezervari: "30 de zile",
+      denumire: "DEYA ORIZONT S.R.L.",
+      cui: "31217760",
+      regcom: "J2013000150028",
+      sediu: "Strada Sighișoara nr. 6, bloc 547/A, parter, Arad, județul Arad, România, cod poștal 310308",
+      pastrareRezervari: "",
       retinereMasa: "20 de minute",
-      gazduire: "Netlify, Inc., Statele Unite ale Americii",
-      cmsFurnizor: "Sanity AS, Norvegia",
-      actualizat: ""
+      gazduire: "Vercel, Inc.",
+      cmsFurnizor: "Sanity AS / Sanity US Inc.",
+      actualizat: "8 decembrie 2026"
     },
     menu: RAW.map(function (c) {
       return {
