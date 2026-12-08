@@ -120,10 +120,23 @@ async function main() {
       }));
       console.log("SEO prerender: CMS adapter loaded explicitly.");
     }
-    await page.waitForFunction(
-      () => window.ORIZONT && typeof window.ORIZONT.refresh === "function",
-      { timeout: 30000 }
-    );
+    try {
+      await page.waitForFunction(
+        () => window.ORIZONT && typeof window.ORIZONT.refresh === "function",
+        { timeout: 60000 }
+      );
+    } catch (error) {
+      const diagnostics = await page.evaluate(() => ({
+        orizontExists: Boolean(window.ORIZONT),
+        source: window.ORIZONT && window.ORIZONT.source || null,
+        loadType: typeof (window.ORIZONT && window.ORIZONT.load),
+        refreshType: typeof (window.ORIZONT && window.ORIZONT.refresh),
+        cmsScriptPresent: Array.from(document.scripts).some(script => /cms\/orizont-cms\.js/.test(script.src)),
+        cmsScriptUrls: Array.from(document.scripts).map(script => script.src).filter(Boolean).filter(src => /orizont|cms/i.test(src))
+      }));
+      console.error("SEO prerender CMS adapter diagnostics:", diagnostics);
+      throw error;
+    }
     await page.evaluate(async () => {
       await window.ORIZONT.refresh();
       // The CMS refresh can finish before the root component has subscribed to
