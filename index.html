@@ -99,6 +99,48 @@
 })();
 </script>
 
+
+<style id="mobile-hero-hours-fix">
+  @media (max-width: 640px) {
+    [data-r="herohours"] {
+      width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
+      flex-direction: column !important;
+      align-items: flex-start !important;
+      gap: 14px;
+      padding-bottom: 18px !important;
+    }
+    [data-r="herohours"] > div {
+      width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
+      align-items: flex-start !important;
+      text-align: left !important;
+      padding: 0 !important;
+      border-left: 0 !important;
+    }
+    [data-r="herohours"] > div + div {
+      padding-top: 12px !important;
+      border-top: 1px solid rgba(245,241,232,0.22);
+    }
+    [data-r="herohours"] [data-cms="program-zilnic"] {
+      display: block;
+      width: 100%;
+      max-width: 100% !important;
+      box-sizing: border-box;
+      font-size: 16px !important;
+      line-height: 1.5 !important;
+      overflow-wrap: anywhere;
+      text-align: left;
+    }
+    [data-r="herohours"] [data-cms="program-bucatarie"] {
+      font-size: 22px !important;
+      line-height: 1.4;
+      text-align: left;
+    }
+  }
+</style>
 </head>
 <body>
 <x-dc>
