@@ -120,10 +120,23 @@ async function main() {
       }));
       console.log("SEO prerender: CMS adapter loaded explicitly.");
     }
-    await page.waitForFunction(
-      () => window.ORIZONT && typeof window.ORIZONT.refresh === "function",
-      { timeout: 30000 }
-    );
+    try {
+      await page.waitForFunction(
+        () => window.ORIZONT && typeof window.ORIZONT.refresh === "function",
+        { timeout: 60000 }
+      );
+    } catch (error) {
+      const diagnostics = await page.evaluate(() => ({
+        orizontExists: Boolean(window.ORIZONT),
+        source: window.ORIZONT && window.ORIZONT.source || null,
+        loadType: typeof (window.ORIZONT && window.ORIZONT.load),
+        refreshType: typeof (window.ORIZONT && window.ORIZONT.refresh),
+        cmsScriptPresent: Array.from(document.scripts).some(script => /cms\/orizont-cms\.js/.test(script.src)),
+        cmsScriptUrls: Array.from(document.scripts).map(script => script.src).filter(Boolean).filter(src => /orizont|cms/i.test(src))
+      }));
+      console.error("SEO prerender CMS adapter diagnostics:", diagnostics);
+      throw error;
+    }
     await page.evaluate(async () => {
       await window.ORIZONT.refresh();
       // The CMS refresh can finish before the root component has subscribed to
@@ -134,17 +147,43 @@ async function main() {
       }));
       return true;
     });
-    await page.waitForFunction(() => {
-      const root = document.querySelector("#dc-root");
-      const menu = root && root.querySelector("#meniu-complet");
-      const content = window.ORIZONT && window.ORIZONT.load();
-      if (!menu || !content || !Array.isArray(content.menu)) return false;
-      const expectedItems = content.menu
-        .filter(category => !category.hidden)
-        .reduce((total, category) => total + (category.items || []).filter(item => !item.hidden).length, 0);
-      const renderedItems = menu.querySelectorAll('[data-r="menucols"] > div').length;
-      return expectedItems > 0 && renderedItems >= expectedItems;
-    }, { timeout: 30000 });
+    try {
+      await page.waitForFunction(() => {
+        const root = document.querySelector("#dc-root");
+        const menu = root && root.querySelector("#meniu-complet");
+        const content = window.ORIZONT && window.ORIZONT.load();
+        if (!menu || !content || !Array.isArray(content.menu)) return false;
+        const expectedItems = content.menu
+          .filter(category => !category.hidden)
+          .reduce((total, category) => total + (category.items || []).filter(item => !item.hidden).length, 0);
+        const renderedItems = menu.querySelectorAll('[data-r="menucols"] > div').length;
+        return expectedItems > 0 && renderedItems >= expectedItems;
+      }, { timeout: 60000 });
+    } catch (error) {
+      const diagnostics = await page.evaluate(() => {
+        const root = document.querySelector("#dc-root");
+        const menu = root && root.querySelector("#meniu-complet");
+        const content = window.ORIZONT && window.ORIZONT.load();
+        const categories = Array.isArray(content?.menu)
+          ? content.menu.filter(category => !category.hidden)
+          : [];
+        const expectedItems = categories.reduce(
+          (total, category) => total + (category.items || []).filter(item => !item.hidden).length,
+          0
+        );
+        return {
+          rootExists: Boolean(root),
+          menuExists: Boolean(menu),
+          contentLoaded: Boolean(content),
+          categoryCount: categories.length,
+          expectedItems,
+          renderedItems: menu ? menu.querySelectorAll('[data-r="menucols"] > div').length : 0,
+          rootTextCharacters: (root?.innerText || "").trim().length
+        };
+      });
+      console.error("SEO prerender menu hydration diagnostics:", diagnostics);
+      throw error;
+    }
     await page.evaluate(() => document.fonts ? document.fonts.ready.then(() => true) : true);
     await new Promise(resolve => setTimeout(resolve, 700));
 
