@@ -124,11 +124,27 @@ async function main() {
       () => window.ORIZONT && typeof window.ORIZONT.refresh === "function",
       { timeout: 30000 }
     );
-    await page.evaluate(async () => { await window.ORIZONT.refresh(); return true; });
+    await page.evaluate(async () => {
+      await window.ORIZONT.refresh();
+      // The CMS refresh can finish before the root component has subscribed to
+      // its first content-change event. Re-emit the current data so the menu
+      // component recalculates its render values before the SEO snapshot.
+      window.dispatchEvent(new CustomEvent("orizont-content-change", {
+        detail: window.ORIZONT.load()
+      }));
+      return true;
+    });
     await page.waitForFunction(() => {
       const root = document.querySelector("#dc-root");
-      return root && root.querySelector("#meniu-complet") && (root.innerText || "").trim().length > 800;
-    });
+      const menu = root && root.querySelector("#meniu-complet");
+      const content = window.ORIZONT && window.ORIZONT.load();
+      if (!menu || !content || !Array.isArray(content.menu)) return false;
+      const expectedItems = content.menu
+        .filter(category => !category.hidden)
+        .reduce((total, category) => total + (category.items || []).filter(item => !item.hidden).length, 0);
+      const renderedItems = menu.querySelectorAll('[data-r="menucols"] > div').length;
+      return expectedItems > 0 && renderedItems >= expectedItems;
+    }, { timeout: 30000 });
     await page.evaluate(() => document.fonts ? document.fonts.ready.then(() => true) : true);
     await new Promise(resolve => setTimeout(resolve, 700));
 
