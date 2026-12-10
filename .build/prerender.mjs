@@ -91,52 +91,47 @@ async function main() {
       const root = document.querySelector("#dc-root");
       return root && root.querySelector("h1") && (root.innerText || "").trim().length > 400;
     });
-    // The page runtime mounts <helmet> scripts asynchronously. In production builds,
-    // React can render before the CMS adapter's dynamically injected script executes.
-    // Bootstrap the same local scripts explicitly when the adapter is not ready yet.
-    const cmsBridgeReady = await page.evaluate(() =>
-      window.ORIZONT && typeof window.ORIZONT.refresh === "function"
-    );
-    if (!cmsBridgeReady) {
-      const baseContentReady = await page.evaluate(() => Boolean(window.ORIZONT));
-      if (!baseContentReady) {
-        await page.addScriptTag({ url: "http://127.0.0.1:" + PORT + "/orizont-content.js" });
-      }
-      await page.evaluate(() => new Promise((resolve, reject) => {
+    // The runtime injects scripts declared inside <helmet> asynchronously. A late
+    // execution of orizont-content.js can overwrite the CMS bridge on window.ORIZONT.
+    // Remove both managed script tags, then load the local baseline and CMS adapter
+    // sequentially so the CMS bridge is guaranteed to be the final owner.
+    await page.evaluate(() => {
+      Array.from(document.scripts).forEach(script => {
+        if (script.src.includes("orizont-content.js") ||
+            script.src.includes("/cms/orizont-cms.js")) {
+          script.remove();
+        }
+      });
+    });
+    const loadLocalScript = (src, attributes = {}) => page.evaluate(({ src, attributes }) =>
+      new Promise((resolve, reject) => {
         const script = document.createElement("script");
-        script.src = "/cms/orizont-cms.js";
-        script.setAttribute("data-project-id", "bbf8md42");
-        script.setAttribute("data-dataset", "production");
+        script.src = src;
+        Object.entries(attributes).forEach(([name, value]) => script.setAttribute(name, value));
         const timeout = window.setTimeout(() => {
           script.remove();
-          reject(new Error("Timed out loading the local Sanity CMS adapter during prerender."));
+          reject(new Error("Timed out loading " + src + " during prerender."));
         }, 20000);
         script.onload = () => { window.clearTimeout(timeout); resolve(true); };
         script.onerror = () => {
           window.clearTimeout(timeout);
-          reject(new Error("Could not load the local Sanity CMS adapter during prerender."));
+          reject(new Error("Could not load " + src + " during prerender."));
         };
         document.head.appendChild(script);
-      }));
-      console.log("SEO prerender: CMS adapter loaded explicitly.");
-    }
-    try {
-      await page.waitForFunction(
-        () => window.ORIZONT && typeof window.ORIZONT.refresh === "function",
-        { timeout: 60000 }
-      );
-    } catch (error) {
-      const diagnostics = await page.evaluate(() => ({
-        orizontExists: Boolean(window.ORIZONT),
-        source: window.ORIZONT && window.ORIZONT.source || null,
-        loadType: typeof (window.ORIZONT && window.ORIZONT.load),
-        refreshType: typeof (window.ORIZONT && window.ORIZONT.refresh),
-        cmsScriptPresent: Array.from(document.scripts).some(script => /cms\/orizont-cms\.js/.test(script.src)),
-        cmsScriptUrls: Array.from(document.scripts).map(script => script.src).filter(Boolean).filter(src => /orizont|cms/i.test(src))
-      }));
-      console.error("SEO prerender CMS adapter diagnostics:", diagnostics);
-      throw error;
-    }
+      }), { src, attributes });
+    await loadLocalScript("/orizont-content.js");
+    await loadLocalScript("/cms/orizont-cms.js", {
+      "data-project-id": "bbf8md42",
+      "data-dataset": "production"
+    });
+    await page.waitForFunction(
+      () => window.ORIZONT &&
+        window.ORIZONT.source === "cms" &&
+        typeof window.ORIZONT.load === "function" &&
+        typeof window.ORIZONT.refresh === "function",
+      { timeout: 20000 }
+    );
+    console.log("SEO prerender: CMS adapter initialized after local content baseline.");
     await page.evaluate(async () => {
       await window.ORIZONT.refresh();
       // The CMS refresh can finish before the root component has subscribed to
