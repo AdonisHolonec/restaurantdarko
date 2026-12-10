@@ -4,6 +4,7 @@ import path from "node:path";
 import { createReadStream } from "node:fs";
 import puppeteer from "puppeteer-core";
 import chromium from "@sparticuz/chromium";
+import { generateMenuCategoryPages } from "./menu-category-pages.mjs";
 
 const ROOT = process.cwd();
 const DIST = path.join(ROOT, "dist");
@@ -191,7 +192,15 @@ async function main() {
       const headAssets = Array.from(document.head.querySelectorAll('style, link[rel="stylesheet"], link[rel="preconnect"]'))
         .map(node => node.outerHTML)
         .join("\n");
-      return { html: root.innerHTML, headAssets, textLength: text.length, heading: heading.textContent.trim() };
+      const content = window.ORIZONT && window.ORIZONT.load();
+      return {
+        html: root.innerHTML,
+        headAssets,
+        textLength: text.length,
+        heading: heading.textContent.trim(),
+        menu: content && Array.isArray(content.menu) ? content.menu : [],
+        galleries: content && content.galerii ? content.galerii : {}
+      };
     });
 
     await copySiteToDist();
@@ -211,6 +220,11 @@ async function main() {
     output = output.replace(dcTag, block + "\n$&");
     output = output.replace("</head>", "<!-- SEO_PRERENDER_ASSETS_START -->\n" + snapshot.headAssets + "\n<!-- SEO_PRERENDER_ASSETS_END -->\n</head>");
     await fs.writeFile(outputPath, output, "utf8");
+    await generateMenuCategoryPages({
+      outputDirectory: DIST,
+      menu: snapshot.menu,
+      galleries: snapshot.galleries
+    });
     console.log("SEO prerender generated:", {
       heading: snapshot.heading,
       renderedTextCharacters: snapshot.textLength,
