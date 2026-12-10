@@ -27,8 +27,8 @@ function renderPage(category, allCategories, galleries) {
   const image = galleryKey && galleries?.[galleryKey]?.[0]?.url
     ? galleries[galleryKey][0].url + "?w=1400&auto=format&fit=crop"
     : "";
-  const description = "Consultă preparatele din categoria " + name +
-    " la Restaurant Orizont din Arad. Vezi porțiile și prețurile actuale din meniu.";
+  const description = "Consultă oferta din categoria " + name +
+    " la Restaurant Orizont din Arad. Vezi cantitățile și prețurile afișate în meniu.";
   const menuItems = items.map((item) => ({
     "@type": "MenuItem",
     "name": String(item.n || ""),
