@@ -120,7 +120,7 @@ export async function generateMenuCategoryPages({ outputDirectory, menu, galleri
   const categories = (menu || []).filter((category) => !category.hidden && category.id && category.name);
   const sitemapPath = path.join(outputDirectory, "sitemap.xml");
   const sitemap = await fs.readFile(sitemapPath, "utf8");
-  const existing = new Set([...sitemap.matchAll(/<loc>(.*?)<\\/loc>/g)].map((match) => match[1]));
+  const existing = new Set([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1]));
   const urls = [];
   for (const category of categories) {
     const slug = String(category.id);
