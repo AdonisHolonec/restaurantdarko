@@ -869,7 +869,7 @@ class Component extends DCLogic {
     this.setMenu(false);
     this.paintAlts();
     this.altTimer = setInterval(() => this.paintAlts(), 1500);
-    this.onResize = () => { if (innerWidth > 860 && this.menuOpen) this.closeMenu(); };
+    this.onResize = () => { if (innerWidth > 860 && this.menuOpen) this.closeMenu(); this.paint(); };
     window.addEventListener("resize", this.onResize);
     this.onContent = () => { this.forceUpdate(); this.paintCms(); };
     window.addEventListener("orizont-content-change", this.onContent);
@@ -877,7 +877,13 @@ class Component extends DCLogic {
     if (!window.ORIZONT) {
       this.cmsWait = setInterval(() => { if (window.ORIZONT) { clearInterval(this.cmsWait); this.onContent(); } }, 120);
     }
-    this.onScroll = () => this.paint();
+    this.onScroll = () => {
+      if (this.scrollFrame) return;
+      this.scrollFrame = requestAnimationFrame(() => {
+        this.scrollFrame = 0;
+        this.paint();
+      });
+    };
     window.addEventListener("scroll", this.onScroll, { passive: true });
     this.paint();
     document.addEventListener("click", this.onGalleryClick);
@@ -888,6 +894,7 @@ class Component extends DCLogic {
   componentDidUpdate() { this.apply(); this.paintCms(); this.paintAlts(); }
   componentWillUnmount() {
     window.removeEventListener("scroll", this.onScroll);
+    if (this.scrollFrame) cancelAnimationFrame(this.scrollFrame);
     document.removeEventListener("click", this.openExternal);
     window.removeEventListener("resize", this.onResize);
     clearInterval(this.altTimer);
@@ -950,6 +957,8 @@ class Component extends DCLogic {
   }
   paint() {
     const past = window.scrollY > window.innerHeight * 0.82;
+    if (this.isPast === past) return;
+    this.isPast = past;
     document.querySelectorAll("[data-nav]").forEach((el) => {
       el.style.background = past ? "rgba(245,241,232,0.94)" : "transparent";
       el.style.backdropFilter = past ? "saturate(1.1) blur(14px)" : "none";
