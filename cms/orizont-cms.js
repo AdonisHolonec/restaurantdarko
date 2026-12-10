@@ -110,15 +110,32 @@
 
   function load() { return clone(current); }
 
+  function imageUrl(url, width) {
+    return url + (url.indexOf("?") === -1 ? "?" : "&") + "w=" + width + "&auto=format&fit=max";
+  }
+
+  function imageSrcset(url) {
+    return [320, 480, 640, 768, 960, 1200, 1600, 1920].map(function (w) { return imageUrl(url, w) + " " + w + "w"; }).join(", ");
+  }
+
+  function setResponsiveImage(img, url, alt, sizes) {
+    img.srcset = imageSrcset(url);
+    img.sizes = sizes;
+    img.src = imageUrl(url, 1200);
+    img.alt = alt || "";
+    img.decoding = "async";
+  }
+
   function paintImages(doc, c) {
     Object.keys(c.imagini || {}).forEach(function (key) {
-      var src = c.imagini[key].url + "?w=2000&auto=format&fit=crop";
+      var item = c.imagini[key];
+      var src = imageUrl(item.url, 1200);
+      var sizes = key === "orizont-hero" ? "100vw" : "(max-width: 700px) 100vw, (max-width: 1200px) 50vw, 760px";
       doc.querySelectorAll('image-slot[id="' + key + '"], [data-cms-img="' + key + '"]').forEach(function (slot) {
         if (slot.getAttribute("data-cms-painted") === src) return;
         slot.setAttribute("data-cms-painted", src);
         if (slot.tagName === "IMG") {
-          slot.src = src;
-          if (!slot.getAttribute("alt")) slot.alt = c.imagini[key].alt || "";
+          setResponsiveImage(slot, item.url, slot.getAttribute("alt") || item.alt, sizes);
           return;
         }
         var img = slot.querySelector("img[data-cms-img-el]");
@@ -129,8 +146,7 @@
           if (getComputedStyle(slot).position === "static") slot.style.position = "relative";
           slot.appendChild(img);
         }
-        img.src = src;
-        img.alt = c.imagini[key].alt || "";
+        setResponsiveImage(img, item.url, item.alt, sizes);
       });
     });
   }
@@ -149,10 +165,14 @@
       dots.textContent = "";
       list.forEach(function (item, n) {
         var img = document.createElement("img");
-        img.src = item.url + "?w=1200&auto=format&fit=crop";
         img.alt = item.alt || fallbackAlt;
         img.loading = "lazy";
-        img.decoding = "async";
+        if (n === 0) setResponsiveImage(img, item.url, item.alt || fallbackAlt, "(max-width: 700px) 88vw, (max-width: 1200px) 60vw, 720px");
+        else {
+          img.setAttribute("data-src", imageUrl(item.url, 1200));
+          img.setAttribute("data-srcset", imageSrcset(item.url));
+          img.setAttribute("data-sizes", "(max-width: 700px) 88vw, (max-width: 1200px) 60vw, 720px");
+        }
         track.appendChild(img);
         var dot = document.createElement("button");
         dot.type = "button";
