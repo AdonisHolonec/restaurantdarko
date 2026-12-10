@@ -149,7 +149,9 @@
       dots.textContent = "";
       list.forEach(function (item, n) {
         var img = document.createElement("img");
-        img.src = item.url + "?w=1200&auto=format&fit=crop";
+        var imageSrc = item.url + "?w=1200&auto=format&fit=crop";
+        if (n === 0) img.src = imageSrc;
+        else img.setAttribute("data-src", imageSrc);
         img.alt = item.alt || fallbackAlt;
         img.loading = "lazy";
         img.decoding = "async";
