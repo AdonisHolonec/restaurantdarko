@@ -97,8 +97,8 @@ async function main() {
     // sequentially so the CMS bridge is guaranteed to be the final owner.
     await page.evaluate(() => {
       Array.from(document.scripts).forEach(script => {
-        if (/orizont-content\\.js(?:[?#]|$)/.test(script.src) ||
-            /cms\\/orizont-cms\\.js(?:[?#]|$)/.test(script.src)) {
+        if (script.src.includes("orizont-content.js") ||
+            script.src.includes("/cms/orizont-cms.js")) {
           script.remove();
         }
       });
