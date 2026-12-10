@@ -881,7 +881,14 @@ class Component extends DCLogic {
     window.addEventListener("scroll", this.onScroll, { passive: true });
     this.paint();
     document.addEventListener("click", this.onGalleryClick);
-    this.onGalleryScroll = (e) => { if (e.target.matches && e.target.matches("[data-gallery-track]")) this.paintGallery(e.target); };
+    this.onGalleryScroll = (e) => {
+      if (e.target.matches && e.target.matches("[data-gallery-track]")) {
+        const track = e.target;
+        const current = Math.round(track.scrollLeft / track.clientWidth);
+        this.loadGalleryImage(track.children[current]);
+        this.paintGallery(track);
+      }
+    };
     document.addEventListener("scroll", this.onGalleryScroll, { capture: true, passive: true });
     setTimeout(() => { document.querySelectorAll("[data-heroimg]").forEach((el) => { el.style.transform = "scale(1)"; }); }, 120);
   }
@@ -909,8 +916,18 @@ class Component extends DCLogic {
     const target = ctrl.hasAttribute("data-gallery-go")
       ? Number(ctrl.getAttribute("data-gallery-go"))
       : current + (ctrl.getAttribute("data-gallery-btn") === "next" ? 1 : -1);
-    track.scrollTo({ left: ((target + count) % count) * track.clientWidth });
+    const normalizedTarget = (target + count) % count;
+    this.loadGalleryImage(track.children[normalizedTarget]);
+    track.scrollTo({ left: normalizedTarget * track.clientWidth });
   };
+  loadGalleryImage(img) {
+    if (!img || img.getAttribute("src")) return;
+    const deferredSrc = img.getAttribute("data-src");
+    if (deferredSrc) {
+      img.setAttribute("src", deferredSrc);
+      img.removeAttribute("data-src");
+    }
+  }
   paintGallery(track) {
     const current = Math.round(track.scrollLeft / track.clientWidth);
     track.closest("[data-gallery]").querySelectorAll("[data-gallery-go]").forEach((dot, n) => {
