@@ -889,7 +889,14 @@ class Component extends DCLogic {
     window.addEventListener("scroll", this.onScroll, { passive: true });
     this.paint();
     document.addEventListener("click", this.onGalleryClick);
-    this.onGalleryScroll = (e) => { if (e.target.matches && e.target.matches("[data-gallery-track]")) this.paintGallery(e.target); };
+    this.onGalleryScroll = (e) => {
+      if (e.target.matches && e.target.matches("[data-gallery-track]")) {
+        const track = e.target;
+        const current = Math.round(track.scrollLeft / track.clientWidth);
+        this.loadGalleryImage(track.children[current]);
+        this.paintGallery(track);
+      }
+    };
     document.addEventListener("scroll", this.onGalleryScroll, { capture: true, passive: true });
     setTimeout(() => { document.querySelectorAll("[data-heroimg]").forEach((el) => { el.style.transform = "scale(1)"; }); }, 120);
   }
@@ -918,10 +925,26 @@ class Component extends DCLogic {
     const target = ctrl.hasAttribute("data-gallery-go")
       ? Number(ctrl.getAttribute("data-gallery-go"))
       : current + (ctrl.getAttribute("data-gallery-btn") === "next" ? 1 : -1);
-    track.scrollTo({ left: ((target + count) % count) * track.clientWidth });
+    const normalizedTarget = (target + count) % count;
+    this.loadGalleryImage(track.children[normalizedTarget]);
+    track.scrollTo({ left: normalizedTarget * track.clientWidth });
   };
+  loadGalleryImage(img) {
+    if (!img || img.getAttribute("src")) return;
+    const src = img.getAttribute("data-src");
+    if (!src) return;
+    img.setAttribute("src", src);
+    const srcset = img.getAttribute("data-srcset");
+    const sizes = img.getAttribute("data-sizes");
+    if (srcset) img.setAttribute("srcset", srcset);
+    if (sizes) img.setAttribute("sizes", sizes);
+    img.removeAttribute("data-src");
+    img.removeAttribute("data-srcset");
+    img.removeAttribute("data-sizes");
+  }
   paintGallery(track) {
     const current = Math.round(track.scrollLeft / track.clientWidth);
+    this.loadGalleryImage(track.children[current]);
     track.closest("[data-gallery]").querySelectorAll("[data-gallery-go]").forEach((dot, n) => {
       dot.setAttribute("aria-current", n === current ? "true" : "false");
     });
@@ -959,6 +982,8 @@ class Component extends DCLogic {
   }
   paint() {
     const past = window.scrollY > window.innerHeight * 0.82;
+    if (this.isPast === past) return;
+    this.isPast = past;
     document.querySelectorAll("[data-nav]").forEach((el) => {
       el.style.background = past ? "rgba(245,241,232,0.94)" : "transparent";
       el.style.backdropFilter = past ? "saturate(1.1) blur(14px)" : "none";
