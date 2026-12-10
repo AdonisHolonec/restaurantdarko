@@ -154,7 +154,7 @@
   ]
 }
 </script>
-<script src="./support.js"></script>
+<script defer src="./support.js"></script>
 
 <!-- Vercel Web Analytics -->
 <script>
@@ -249,7 +249,7 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="crossorigin">
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&amp;family=Instrument+Serif:ital@0;1&amp;display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&amp;family=Instrument+Serif:ital@0;1&amp;display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&amp;family=Instrument+Serif:ital@0;1&amp;display=swap" rel="stylesheet"></noscript>
 <style>
 :root{--ink:#16191C;--deep:#0F1317;--cream:#F5F1E8;--paper:#FBF9F4;--muted:#6E675C;--line:#DED6C6;--accent:#A65C2A;--pad:clamp(24px,6vw,116px)}
 *{box-sizing:border-box}
@@ -351,6 +351,11 @@ html[data-menu="open"] [data-r="burgerbot"]{transform:translateY(-6px) rotate(-4
 [data-gallery]:not([data-multi]) [data-gallery-btn],[data-gallery]:not([data-multi]) [data-gallery-dots]{display:none}
 @media (hover:none){[data-gallery-btn]{display:none}}
 @media (prefers-reduced-motion:reduce){[data-gallery-track]{scroll-behavior:auto}}
+/* Footer accessibility and touch targets. */
+[data-r="foot"] h4{color:rgba(245,241,232,0.72) !important}
+[data-r="foot"] > div:last-child p a{display:inline-flex;align-items:center;min-height:24px;padding:2px 0;vertical-align:middle}
+footer > div > div[style*="font-size:12px"]{color:rgba(245,241,232,0.72) !important}
+footer p[data-firma-row]{color:rgba(245,241,232,0.72) !important}
 /* insigna „Powered by Netlify” injectată de Netlify la publicare */
 #nl-badge-frame{display:none !important}
 @keyframes orizontCue{0%{transform:scaleY(0);transform-origin:top}45%{transform:scaleY(1);transform-origin:top}55%{transform:scaleY(1);transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
@@ -366,7 +371,7 @@ html[data-menu="open"] [data-r="burgerbot"]{transform:translateY(-6px) rotate(-4
   <a href="#top" style="display:flex;align-items:center;gap:13px">
     <span data-navlogo="1" style="position:relative;display:block;transform-origin:left center;transition:transform 800ms ease">
       <img src="assets/orizont-mark-light.png" alt="Restaurant Orizont" style="height:54px;width:auto;display:block;filter:drop-shadow(0 3px 14px rgba(0,0,0,0.5))">
-      <img data-navlogodark="1" src="assets/orizont-mark.png" alt="" aria-hidden="true" style="position:absolute;top:0;left:0;height:54px;width:auto;display:block;opacity:0;transition:opacity 700ms ease">
+      <img data-navlogodark="1" data-src="assets/orizont-mark.png" alt="" aria-hidden="true" style="position:absolute;top:0;left:0;height:54px;width:auto;display:block;opacity:0;transition:opacity 700ms ease">
     </span>
   </a>
   <nav data-r="navrow" style="display:flex;align-items:center;gap:38px">
@@ -811,7 +816,7 @@ html[data-menu="open"] [data-r="burgerbot"]{transform:translateY(-6px) rotate(-4
   <div style="max-width:1400px;margin:0 auto">
     <div data-r="foot" style="display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:clamp(32px,4vw,64px);align-items:start;padding-bottom:64px;border-bottom:1px solid rgba(245,241,232,0.14)">
       <div>
-        <img src="assets/orizont-mark-light.png" alt="Restaurant Orizont" style="height:90px;width:auto;display:block;margin-bottom:30px">
+        <img src="assets/orizont-mark-light.png" alt="Restaurant Orizont" width="594" height="378" loading="lazy" decoding="async" style="height:90px;width:auto;display:block;margin-bottom:30px">
         <p style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-size:22px;line-height:1.4;color:#F7F4EC;max-width:22ch">Restaurant de <em style="font-style:italic;color:#E8A879">familie</em> în <em style="font-style:italic;color:#E8A879">Arad</em>, din 2010.</p>
       </div>
       <div>
@@ -869,7 +874,7 @@ class Component extends DCLogic {
     this.setMenu(false);
     this.paintAlts();
     this.altTimer = setInterval(() => this.paintAlts(), 1500);
-    this.onResize = () => { if (innerWidth > 860 && this.menuOpen) this.closeMenu(); };
+    this.onResize = () => { if (innerWidth > 860 && this.menuOpen) this.closeMenu(); this.paint(); };
     window.addEventListener("resize", this.onResize);
     this.onContent = () => { this.forceUpdate(); this.paintCms(); };
     window.addEventListener("orizont-content-change", this.onContent);
@@ -877,7 +882,10 @@ class Component extends DCLogic {
     if (!window.ORIZONT) {
       this.cmsWait = setInterval(() => { if (window.ORIZONT) { clearInterval(this.cmsWait); this.onContent(); } }, 120);
     }
-    this.onScroll = () => this.paint();
+    this.onScroll = () => {
+      if (this.scrollFrame) return;
+      this.scrollFrame = requestAnimationFrame(() => { this.scrollFrame = 0; this.paint(); });
+    };
     window.addEventListener("scroll", this.onScroll, { passive: true });
     this.paint();
     document.addEventListener("click", this.onGalleryClick);
@@ -888,6 +896,7 @@ class Component extends DCLogic {
   componentDidUpdate() { this.apply(); this.paintCms(); this.paintAlts(); }
   componentWillUnmount() {
     window.removeEventListener("scroll", this.onScroll);
+    if (this.scrollFrame) cancelAnimationFrame(this.scrollFrame);
     document.removeEventListener("click", this.openExternal);
     window.removeEventListener("resize", this.onResize);
     clearInterval(this.altTimer);
@@ -957,6 +966,7 @@ class Component extends DCLogic {
       el.style.padding = past ? "10px var(--pad)" : "16px var(--pad)";
     });
     document.querySelectorAll("[data-navlogo]").forEach((el) => { el.style.transform = past ? "scale(0.78)" : "scale(1)"; });
+    if (past) document.querySelectorAll("[data-navlogodark][data-src]").forEach((el) => { el.src = el.getAttribute("data-src"); el.removeAttribute("data-src"); });
     document.querySelectorAll("[data-navlogodark]").forEach((el) => { el.style.opacity = past ? "1" : "0"; });
     document.querySelectorAll("[data-navtext]").forEach((el) => { el.style.color = past ? "var(--ink)" : "#F5F1E8"; });
     document.querySelectorAll("[data-navmeniu]").forEach((el) => { el.style.color = past ? "var(--accent)" : "#E8A879"; });
